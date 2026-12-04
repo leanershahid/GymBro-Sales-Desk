@@ -411,6 +411,15 @@ grant execute on function public.whoami(), public.desk_summary(int), public.curr
   public.is_team_member(), public.is_team_admin() to authenticated;
 revoke all on public.demo_request_throttle from anon, authenticated;
 
+-- Table access. Newer Supabase projects don't grant this automatically; row-level security above
+-- still decides which rows each request can see or change.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.team_members, public.leads, public.lead_activities,
+  public.message_templates, public.outreach_contacts, public.outreach_messages
+to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 -- ─── First admin ─────────────────────────────────────────────────────────────────────────────────
 -- Replace the name and email, then run this line. That person signs in to the desk with an
 -- emailed link and can add everyone else from the desk's Team page.

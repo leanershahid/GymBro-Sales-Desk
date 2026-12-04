@@ -20,8 +20,7 @@ const SUPABASE_SHIM = `
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.jwt() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on sequences to anon, authenticated;
+  -- (No default table grants: newer Supabase projects don't add them, so schema.sql must.)
   create schema storage;
   create table storage.buckets (id text primary key, name text, public boolean);
   create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
