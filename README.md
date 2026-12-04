@@ -67,11 +67,10 @@ Vercel and redeploy; the old key stops working immediately.
 ## One-time setup
 
 1. **Create a Supabase project** (free tier is fine) at supabase.com.
-2. **SQL Editor** → run `supabase/schema.sql`, then `supabase/002_desk_key.sql`. Then add yourself
-   as the first admin:
-   ```sql
-   insert into public.team_members (name, email, role) values ('Your Name', 'you@example.com', 'admin');
-   ```
+2. **SQL Editor** → run `supabase/schema.sql`, then `supabase/002_desk_key.sql`, then
+   `supabase/003_first_admin.sql`. (The first admin is added from the desk: while the team is empty
+   it shows a "Set up the team" form. Or in SQL:
+   `insert into public.team_members (name, email, role) values ('Your Name', 'you@example.com', 'admin');`)
 3. Still in the SQL Editor, create the desk key and copy the value it shows (it's shown once):
    ```sql
    select public.new_desk_key();

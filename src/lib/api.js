@@ -149,6 +149,14 @@ export const teamApi = {
     return toMember(check(await supabase.from('team_members').insert({ name: name.trim(), email: email.trim().toLowerCase(), role }).select().single()));
   },
   async update(id, changes) { return toMember(check(await supabase.from('team_members').update(changes).eq('id', id).select().single())); },
+  /** Only while the team is empty: makes this person the first admin (supabase/003_first_admin.sql). */
+  async addFirstAdmin({ name, email }) {
+    const { data, error } = await supabase.rpc('add_first_admin', { p_name: name.trim(), p_email: email.trim() });
+    if (error && /add_first_admin|function|schema cache/i.test(error.message) && /find|exist/i.test(error.message)) {
+      throw new ApiError('Run supabase/003_first_admin.sql in the Supabase SQL Editor first (one time), then try again.', 404);
+    }
+    return toMember(check({ data, error }));
+  },
 };
 
 // ─── WhatsApp outreach (templates, gym-owner contacts, send log) ──────────────────────────────────

@@ -9,6 +9,7 @@ import InsightsView from './InsightsView.jsx';
 import ClientsView from './ClientsView.jsx';
 import TeamView from './TeamView.jsx';
 import OutreachView from './outreach/OutreachView.jsx';
+import FirstAdmin from './FirstAdmin.jsx';
 import LeadDrawer from './LeadDrawer.jsx';
 import AddLeadModal from './AddLeadModal.jsx';
 
@@ -142,9 +143,7 @@ export default function Desk({ me }) {
           </div>
         )}
         {assignees.length === 0 && !error && (
-          <div className="mb-5 rounded-2xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm">
-            <b>No team members yet.</b> Add the first admin in the Supabase SQL Editor (see the end of <code>schema.sql</code>), then pick your name here.
-          </div>
+          <FirstAdmin onDone={(m) => { setMeId(m.id); leadsApi.assignees().then(setAssignees).catch(() => {}); }} />
         )}
         {error && (
           <div role="alert" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-err/30 bg-err/10 px-4 py-3 text-sm text-err">

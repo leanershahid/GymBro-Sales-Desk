@@ -8,6 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 const deskKeySql = readFileSync(new URL('./002_desk_key.sql', import.meta.url), 'utf8');
+const firstAdminSql = readFileSync(new URL('./003_first_admin.sql', import.meta.url), 'utf8');
 let DESK_KEY;
 let db;
 
@@ -50,8 +51,12 @@ before(async () => {
   await db.exec(SUPABASE_SHIM);
   await db.exec(schema);
   await db.exec(deskKeySql);
+  await db.exec(firstAdminSql);
   DESK_KEY = (await db.query('select public.new_desk_key() as k')).rows[0].k;
-  await db.exec(`insert into public.team_members (name, email, role) values ('Boss', '${ADMIN}', 'admin')`);
+  // The first admin comes from the desk's "Set up the team" form (needs the desk key, empty team).
+  await rejects(as('anon', `select public.add_first_admin('Boss', '${ADMIN}')`, [], {}), /Not allowed/);
+  await as('anon', `select public.add_first_admin('Boss', '${ADMIN}')`, [], { 'x-desk-key': DESK_KEY });
+  await rejects(as('anon', `select public.add_first_admin('Sneaky', 'x@y.test')`, [], { 'x-desk-key': DESK_KEY }), /already has members/);
 });
 
 test('the website can submit a demo request and nothing else', async () => {
