@@ -32,12 +32,14 @@ Templates live in `src/lib/templates.js`; stages, lost reasons and outcomes in `
 
 ## One-time setup
 
-1. **Sign-in.** The team signs in with the GymBro **platform owner (super admin)** account. Leads
-   live in that account's own tenant, and only the platform owner can create client gyms and read
-   their setup numbers. (Admin/staff of that tenant with the Leads module can work leads and tick
-   steps, but not create or read client gyms.)
+1. **No sign-in.** The desk opens straight away; each person picks their name once per device
+   (top right) so the timeline shows who did what. It talks to the API's `/api/sales-desk` routes,
+   which act as an admin of the GymBro team's own tenant only: other gyms' data is never reachable
+   through them. **Anyone who can reach the desk can read and change every lead and client and
+   create gyms**, so keep its address private.
 2. **API settings on Render** (`render.yaml`):
-   - `DemoRequests__TenantId` = the platform owner's tenant id.
+   - `DemoRequests__TenantId` = the GymBro team's tenant id (the super admin account's tenant).
+   - `SalesDesk__Open` = `true` to open the desk; set it to `false` to shut it at once.
    - `Cors__AllowedOrigins__1` = the marketing site's origin (e.g. `https://gymbro.example`).
    - `Cors__AllowedOrigins__2` = this desk's origin.
    Redeploy the API; the `LeadFollowUpFields` and `LeadClientOnboarding` migrations add the new

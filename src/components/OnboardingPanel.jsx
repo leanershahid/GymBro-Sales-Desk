@@ -20,7 +20,7 @@ export default function OnboardingPanel({ lead, assigneeName, onSaved, busy, set
   useEffect(() => { setGoLive(toLocalInput(lead.goLiveTarget)); }, [lead.goLiveTarget]);
   useEffect(() => {
     if (!lead.clientTenantId) { setSetup(null); return; }
-    leadsApi.setup(lead.id).then(setSetup).catch((e) => setSetupError(e.status === 403 ? 'Sign in as the GymBro platform owner to see their account.' : e.message));
+    leadsApi.setup(lead.id).then(setSetup).catch((e) => setSetupError(e.message));
   }, [lead.id, lead.clientTenantId]);
 
   const run = async (work) => {
@@ -86,7 +86,7 @@ export default function OnboardingPanel({ lead, assigneeName, onSaved, busy, set
               <Button size="sm" disabled={busy || !linking.trim()} onClick={() => run(() => leadsApi.linkGym(lead.id, Number(linking)))}>Link</Button>
             </div>
           )}
-          <p className="text-[12px] text-faint">Needs the GymBro platform owner (super admin) sign-in. Then add the owner's admin login in the GymBro app.</p>
+          <p className="text-[12px] text-faint">Then add the owner's admin login in the GymBro app.</p>
         </div>
       )}
 
