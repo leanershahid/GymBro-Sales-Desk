@@ -6,14 +6,16 @@ import TodayView from './TodayView.jsx';
 import PipelineView from './PipelineView.jsx';
 import LeadsView from './LeadsView.jsx';
 import InsightsView from './InsightsView.jsx';
+import ClientsView from './ClientsView.jsx';
 import LeadDrawer from './LeadDrawer.jsx';
 import AddLeadModal from './AddLeadModal.jsx';
 
 const TABS = [
   { key: 'today', label: 'Today', icon: 'zap' },
   { key: 'pipeline', label: 'Pipeline', icon: 'flag' },
+  { key: 'clients', label: 'Clients', icon: 'trophy' },
   { key: 'leads', label: 'All leads', icon: 'user' },
-  { key: 'insights', label: 'Insights', icon: 'trophy' },
+  { key: 'insights', label: 'Insights', icon: 'zap' },
 ];
 const POLL_MS = 60_000;
 
@@ -88,6 +90,7 @@ export default function Desk({ session }) {
   const views = {
     today: <TodayView leads={open} nameOf={nameOf} onOpen={setSelected} />,
     pipeline: <PipelineView leads={open} nameOf={nameOf} onOpen={setSelected} onChanged={changed} summary={summary} />,
+    clients: <ClientsView key={version} nameOf={nameOf} onOpen={setSelected} />,
     leads: <LeadsView key={version} nameOf={nameOf} assignees={assignees} onOpen={setSelected} />,
     insights: <InsightsView key={version} summary={summary} />,
   };

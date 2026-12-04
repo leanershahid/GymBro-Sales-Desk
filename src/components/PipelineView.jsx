@@ -84,7 +84,7 @@ export default function PipelineView({ leads, nameOf, onOpen, onChanged, summary
           className={`flex w-48 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-4 text-center transition ${over === 'Converted' ? 'border-brand bg-brand/10' : 'border-line'}`}>
           <Icon name="trophy" className="text-brand" />
           <div className="text-sm font-bold">Won</div>
-          <div className="text-[12px] text-faint">Drop here when they sign up</div>
+          <div className="text-[12px] text-faint">Drop here when they sign up: onboarding starts in Clients</div>
           {summary && <Badge tone="brand">{summary.byStatus.Converted} won · {summary.byStatus.Lost} lost</Badge>}
         </section>
       </div>

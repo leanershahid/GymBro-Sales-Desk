@@ -36,7 +36,7 @@ export default function Login() {
           <img src="/logo-mark.png" alt="" className="h-10 w-10" />
           <div>
             <h1 className="display text-[30px]">Sales Desk</h1>
-            <p className="text-[13px] text-sub">Follow up GymBro demo requests</p>
+            <p className="text-[13px] text-sub">Demo requests and client onboarding</p>
           </div>
         </div>
 
@@ -68,7 +68,7 @@ export default function Login() {
         <Button type="submit" variant="primary" disabled={busy} className="mt-6 w-full">
           {busy ? 'Signing in…' : challenge ? 'Verify' : 'Sign in'}
         </Button>
-        <p className="mt-4 text-center text-xs text-faint">Use your GymBro account. It needs the Leads module.</p>
+        <p className="mt-4 text-center text-xs text-faint">For the GymBro team: sign in with the GymBro platform owner (super admin) account.</p>
       </form>
     </main>
   );

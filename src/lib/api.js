@@ -137,7 +137,8 @@ const qs = (params) => {
 
 export const leadsApi = {
   /** One page of leads. */
-  list: (params) => api(`/leads?${qs({ pageSize: 100, tzOffsetMinutes: tz(), ...params })}`),
+  // Pinned to the signed-in team's own tenant: a super admin would otherwise see every gym's leads.
+  list: (params) => api(`/leads?${qs({ pageSize: 100, tzOffsetMinutes: tz(), tenantId: session?.tenantId, ...params })}`),
   /** Every lead matching the filter (up to 1,000). */
   async all(params) {
     const first = await leadsApi.list({ ...params, pageNumber: 1 });
@@ -153,4 +154,10 @@ export const leadsApi = {
   activities: (id) => api(`/leads/${id}/activities`),
   assignees: () => api('/leads/assignees'),
   summary: () => api(`/leads/summary?tzOffsetMinutes=${tz()}`),
+  // Client onboarding
+  setStep: (id, step, done, note) => api(`/leads/${id}/onboarding/${step}`, { method: 'PUT', body: { done, note } }),
+  createGym: (id, body) => api(`/leads/${id}/client-gym`, { method: 'POST', body }),
+  linkGym: (id, tenantId) => api(`/leads/${id}/client-gym`, { method: 'PUT', body: { tenantId } }),
+  setup: (id) => api(`/leads/${id}/client-setup`),
+  gyms: () => api('/tenants'),
 };

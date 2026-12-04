@@ -5,8 +5,10 @@ import {
 } from '../lib/leads.js';
 import { TEMPLATES, fillTemplate } from '../lib/templates.js';
 import { Badge, Button, Icon, Spinner } from './ui.jsx';
+import OnboardingPanel from './OnboardingPanel.jsx';
+import { describeOnboarding } from '../lib/onboarding.js';
 
-const ACTIVITY_ICON = { StatusChange: 'flag', Assignment: 'user', Demo: 'screen', Call: 'phone', Whatsapp: 'chat', Email: 'mail', Sms: 'sms', Visit: 'pin', Note: 'note' };
+const ACTIVITY_ICON = { Onboarding: 'check', StatusChange: 'flag', Assignment: 'user', Demo: 'screen', Call: 'phone', Whatsapp: 'chat', Email: 'mail', Sms: 'sms', Visit: 'pin', Note: 'note' };
 
 function Field({ label, children }) {
   return <label className="grid gap-1.5 text-[13px]"><span className="font-semibold text-sub">{label}</span>{children}</label>;
@@ -114,6 +116,12 @@ export default function LeadDrawer({ id, me, assignees, onClose, onChanged }) {
           )}
         </div>
 
+        {lead.status === 'Converted' && (
+          <OnboardingPanel lead={lead} busy={busy} setBusy={setBusy} setError={setError}
+            assigneeName={(uid) => assignees.find((a) => a.id === uid)?.name ?? ''}
+            onSaved={async () => { await load(); onChanged(); }} />
+        )}
+
         {/* Reach out */}
         {phone && (
           <div className="grid gap-2">
@@ -220,7 +228,7 @@ export default function LeadDrawer({ id, me, assignees, onClose, onChanged }) {
                     <Icon name={ACTIVITY_ICON[a.activityType] ?? 'note'} size={11} />
                   </span>
                   <p className="text-sm">
-                    {a.description}
+                    {a.activityType === 'Onboarding' ? describeOnboarding(a.description) : a.description}
                     {a.activityType === 'Demo' && a.outcome && !Number.isNaN(Date.parse(a.outcome))
                       ? <span className="text-violet"> · {formatWhen(a.outcome)}</span>
                       : a.outcome && a.outcome !== a.description ? <span className="text-gold"> · {a.outcome}</span> : null}
