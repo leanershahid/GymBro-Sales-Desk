@@ -213,15 +213,6 @@ test('outreach: starter templates, team-only access, duplicates, send log and op
   assert.equal((await as(ADMIN, 'delete from public.outreach_contacts where id = $1 returning id', [c1])).length, 1);
 });
 
-test('posters bucket: public to view, only the team can upload', async () => {
-  const [bucket] = (await db.query(`select public from storage.buckets where id = 'posters'`)).rows;
-  assert.equal(bucket.public, true);
-  await rejects(as('anon', `insert into storage.objects (bucket_id, name) values ('posters', 'x.png')`), /row-level security/);
-  await rejects(as(STRANGER, `insert into storage.objects (bucket_id, name) values ('posters', 'x.png')`), /row-level security/);
-  await as(REP, `insert into storage.objects (bucket_id, name) values ('posters', 'diwali.png')`);
-  await rejects(as(REP, `insert into storage.objects (bucket_id, name) values ('other', 'x.png')`), /row-level security/);
-});
-
 // ── Desk without sign-in (002_desk_key.sql) ──
 const desk = (sql, params = [], user = null, key = DESK_KEY) =>
   as('anon', sql, params, { 'x-desk-key': key, ...(user ? { 'x-desk-user': user } : {}) });

@@ -400,14 +400,9 @@ create policy "team reads send log" on public.outreach_messages for select to au
 create policy "team logs sends" on public.outreach_messages for insert to authenticated
   with check (public.is_team_member() and member_id is not distinct from public.current_member_id());
 
--- Posters: a public bucket (so WhatsApp can show them from a link); only the team can upload or remove.
-insert into storage.buckets (id, name, public) values ('posters', 'posters', true) on conflict (id) do nothing;
-create policy "team uploads posters" on storage.objects for insert to authenticated
-  with check (bucket_id = 'posters' and public.is_team_member());
-create policy "team replaces posters" on storage.objects for update to authenticated
-  using (bucket_id = 'posters' and public.is_team_member());
-create policy "team removes posters" on storage.objects for delete to authenticated
-  using (bucket_id = 'posters' and public.is_team_member());
+-- Posters: Supabase's storage tables can only be changed from its dashboard, not this editor.
+-- See the README ("Poster uploads"): a public bucket named "posters" with team-only upload rules.
+-- Without it, posters still work by pasting an image link.
 
 -- Functions: the website (anon) may only submit a demo request.
 revoke execute on all functions in schema public from public, anon;

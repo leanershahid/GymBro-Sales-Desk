@@ -85,6 +85,20 @@ Vercel and redeploy; the old key stops working immediately.
      desk key**.
    Redeploy both.
 
+## Poster uploads (optional)
+
+Supabase only lets its dashboard change file storage, so this part isn't in the SQL files. Without
+it, posters still work: paste an image link in a message instead of uploading.
+
+1. **Storage → New bucket**: name `posters`, turn **Public bucket** on, create.
+2. **Storage → Policies** → `posters` → **New policy → For full customization**, three times, one each
+   for **INSERT**, **UPDATE** and **DELETE**:
+   - Target roles: `anon` and `authenticated`
+   - Definition: `bucket_id = 'posters' and public.is_team_member()`
+
+Note: whether Supabase's storage service passes the desk key through to these rules hasn't been
+tested on a live project; if uploads are refused, use image links.
+
 ## Develop
 
 ```

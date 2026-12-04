@@ -90,9 +90,6 @@ alter policy "team edits contacts" on public.outreach_contacts to anon, authenti
 alter policy "admins delete contacts" on public.outreach_contacts to anon, authenticated;
 alter policy "team reads send log" on public.outreach_messages to anon, authenticated;
 alter policy "team logs sends" on public.outreach_messages to anon, authenticated;
-alter policy "team uploads posters" on storage.objects to anon, authenticated;
-alter policy "team replaces posters" on storage.objects to anon, authenticated;
-alter policy "team removes posters" on storage.objects to anon, authenticated;
 
 -- anon now needs the helper functions the policies and column defaults call.
 grant execute on function public.request_header(text), public.desk_key_ok(), public.current_member_id(),
