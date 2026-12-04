@@ -7,13 +7,16 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/lib/leads.test.js src/lib/onboarding.test.js"
+    "test": "node --test src/lib/leads.test.js src/lib/onboarding.test.js src/lib/outreach.test.js",
+    "test:db": "node --test supabase/schema.test.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/vite": "^4.1.8",
     "@vitejs/plugin-react": "^4.5.0",
     "tailwindcss": "^4.1.8",

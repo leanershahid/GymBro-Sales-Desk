@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { leadsApi, setMe } from '../lib/api.js';
+import { leadsApi, signOut } from '../lib/api.js';
 import { dueState, waitingMinutes } from '../lib/leads.js';
 import { Button, Icon } from './ui.jsx';
 import TodayView from './TodayView.jsx';
@@ -7,6 +7,8 @@ import PipelineView from './PipelineView.jsx';
 import LeadsView from './LeadsView.jsx';
 import InsightsView from './InsightsView.jsx';
 import ClientsView from './ClientsView.jsx';
+import TeamView from './TeamView.jsx';
+import OutreachView from './outreach/OutreachView.jsx';
 import LeadDrawer from './LeadDrawer.jsx';
 import AddLeadModal from './AddLeadModal.jsx';
 
@@ -14,8 +16,10 @@ const TABS = [
   { key: 'today', label: 'Today', icon: 'zap' },
   { key: 'pipeline', label: 'Pipeline', icon: 'flag' },
   { key: 'clients', label: 'Clients', icon: 'trophy' },
+  { key: 'outreach', label: 'Outreach', icon: 'send' },
   { key: 'leads', label: 'All leads', icon: 'user' },
   { key: 'insights', label: 'Insights', icon: 'zap' },
+  { key: 'team', label: 'Team', icon: 'user' },
 ];
 const POLL_MS = 60_000;
 
@@ -24,7 +28,7 @@ function readTab() {
   return TABS.some((x) => x.key === t) ? t : 'today';
 }
 
-export default function Desk({ meId }) {
+export default function Desk({ me }) {
   const [tab, setTab] = useState(readTab);
   const [open, setOpen] = useState(null);          // open leads (Today + Pipeline)
   const [assignees, setAssignees] = useState([]);
@@ -36,7 +40,6 @@ export default function Desk({ meId }) {
   const [toast, setToast] = useState('');
   const seen = useRef(null);
 
-  const me = assignees.find((a) => a.id === meId);
   const nameOf = useCallback((id) => assignees.find((a) => a.id === id)?.name ?? '', [assignees]);
 
   const load = useCallback(async ({ quiet = false } = {}) => {
@@ -93,6 +96,8 @@ export default function Desk({ meId }) {
     clients: <ClientsView key={version} nameOf={nameOf} onOpen={setSelected} />,
     leads: <LeadsView key={version} nameOf={nameOf} assignees={assignees} onOpen={setSelected} />,
     insights: <InsightsView key={version} summary={summary} />,
+    outreach: <OutreachView me={me} onOpenLead={setSelected} />,
+    team: <TeamView me={me} onChanged={() => leadsApi.assignees().then(setAssignees).catch(() => {})} />,
   };
 
   return (
@@ -107,13 +112,11 @@ export default function Desk({ meId }) {
           )}
           <Button size="sm" onClick={() => load()} aria-label="Refresh"><Icon name="refresh" size={15} /></Button>
           <Button size="sm" variant="primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} /> <span className="hidden sm:inline">Add lead</span></Button>
-          <label className="flex items-center gap-1.5 text-xs text-sub" title="Who is using the desk on this device (shown on the timeline)">
-            <Icon name="user" size={15} />
-            <select className="field h-8 w-28 px-2 text-xs sm:w-40" value={meId ?? ''} onChange={(e) => setMe(Number(e.target.value))} aria-label="You are">
-              <option value="">Who are you?</option>
-              {assignees.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-          </label>
+          <div className="hidden text-right text-xs leading-tight text-sub lg:block">
+            <div className="font-semibold text-white">{me.name}</div>
+            <div>{me.email}</div>
+          </div>
+          <Button size="sm" variant="plain" onClick={signOut} aria-label="Sign out" title="Sign out"><Icon name="logout" size={17} /></Button>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 sm:px-5" aria-label="Views">
           {TABS.map((t) => {
@@ -131,11 +134,6 @@ export default function Desk({ meId }) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {!meId && assignees.length > 0 && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm">
-            <span><b>Who's using the desk?</b> Pick your name (top right) so the timeline shows who called, booked or ticked what.</span>
-          </div>
-        )}
         {error && (
           <div role="alert" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-err/30 bg-err/10 px-4 py-3 text-sm text-err">
             <span>{error}</span><Button size="sm" variant="danger" onClick={() => load()}>Try again</Button>

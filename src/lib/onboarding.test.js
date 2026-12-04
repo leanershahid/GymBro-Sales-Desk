@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ONBOARDING_STEPS, clientHealth, daysQuiet, describeOnboarding, detectedSteps, isLive, nextStep, progress } from './onboarding.js';
+import { ONBOARDING_STEPS, clientHealth, daysQuiet, describeOnboarding, isLive, nextStep, progress } from './onboarding.js';
 
 const now = Date.parse('2026-12-20T10:00:00Z');
 const done = (...keys) => Object.fromEntries(keys.map((k) => [k, { doneAt: '2026-12-18T10:00:00Z', by: 1 }]));
@@ -16,13 +16,6 @@ test('progress and next step', () => {
   assert.deepEqual(progress(lead), { done: 2, total: 12, pct: 17 });
   assert.equal(nextStep(lead).key, 'owner');
   assert.equal(isLive({ onboarding: done(...ONBOARDING_STEPS.map((s) => s.key)) }), true);
-});
-
-test('detected steps come from the live account and skip ticked ones', () => {
-  const setup = { admins: 1, branches: 2, membershipPlans: 0, members: 40, staff: 0, paymentGateways: 0, accessDevices: 0, checkInsLast7Days: 0, membersSignedIn: 0 };
-  const keys = detectedSteps({ onboarding: done('account') }, setup).map((s) => s.key);
-  assert.deepEqual(keys, ['owner', 'branches', 'members']);
-  assert.deepEqual(detectedSteps({ onboarding: {} }, null), []);
 });
 
 test('timeline text uses step titles', () => {

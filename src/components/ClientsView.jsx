@@ -67,7 +67,6 @@ export default function ClientsView({ nameOf, onOpen }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="truncate font-semibold">{c.company || fullName(c)}</span>
                   <Badge tone={c.health.tone}>{c.health.label}</Badge>
-                  {!c.clientTenantId && <Badge tone="gold">No GymBro account yet</Badge>}
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 text-[13px] text-sub">
                   <span>{fullName(c)}{c.phone ? ` · ${c.phone}` : ''}</span>

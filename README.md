@@ -1,9 +1,9 @@
 # GymBro Sales Desk
 
-The GymBro team's web app for taking a gym from **demo request to live client**. The marketing
-site's "Book a demo" form saves each request as a **lead** in the GymBro API (the existing
-`Leads` / `LeadActivities` tables); the desk is where the team follows it up, and once it's won,
-runs the client's onboarding. Gym owners never see it.
+The GymBro team's web app for taking a gym from **demo request to live client**. It has its **own
+Supabase database**, separate from the GymBro app's: the marketing site's "Book a demo" form and this
+desk both talk to it straight from the browser, and its row-level security decides who may do what.
+Gym owners never see it.
 
 ## What it does
 
@@ -18,43 +18,68 @@ runs the client's onboarding. Gym owners never see it.
   what. Marking a lead lost asks for the reason.
 - **Clients**: every won lead becomes a client with a 12-step onboarding checklist (plan & payment →
   GymBro account → owner login → branches → plans → Razorpay → staff → members → check-in →
-  training → live → 30-day call). Create the client's GymBro gym (or link an existing one) from the
-  desk; the desk then reads that gym's live numbers (branches, plans, staff, members, app sign-ins,
-  check-ins) and flags steps that look done so you can tick them in one click. Clients are flagged
-  *Stalled* after 7 quiet days and *Past go-live date* when the agreed date passes. Every tick is on
-  the timeline. Steps are defined in `src/lib/onboarding.js`.
+  training → live → 30-day call) and a go-live date. Clients are flagged *Stalled* after 7 quiet days
+  and *Past go-live date* when the agreed date passes. Steps are defined in `src/lib/onboarding.js`.
 - **All leads**: search, filter by stage/owner, export CSV.
 - **Insights**: median first-response time, win rate, pipeline by stage, lost reasons, sources.
+- **Outreach**: WhatsApp messages to gym owners, sent from your own WhatsApp.
+  - *Messages*: a library of texts (with `{name}`, `{gym}`, `{me}`) and optional posters (upload an
+    image or paste a link). Five starter messages come with the database; edit or replace them.
+  - *Contacts*: paste a list or upload a CSV (name, gym, phone, city); duplicates are skipped. Each
+    contact has a status (New → Messaged → Replied → Interested / Not interested / Do not contact),
+    a send history, and "Make a lead" to move an interested owner into the pipeline.
+  - *Send*: pick a message and who gets it (from Contacts, or type/paste numbers right there; new
+    numbers are saved to Contacts); the desk goes person by person, opening their WhatsApp
+    chat with the text ready. Press Send in WhatsApp, then "Sent, next" (logged). "Do not contact"
+    numbers can never be messaged. On a phone you can share the poster image itself.
+  WhatsApp restricts numbers that send many unexpected messages, so send at a steady pace and honour
+  STOP replies.
+- **Team**: the desk's own team (not GymBro app users). Admins add people by name and email; they
+  sign in with a one-tap emailed link (no password). Removing access works at once.
 - New requests raise an in-app alert (and a desktop notification if allowed); the tab title shows
   how many are waiting. The desk refreshes every minute and when the tab regains focus.
 
 Templates live in `src/lib/templates.js`; stages, lost reasons and outcomes in `src/lib/leads.js`.
 
+## Who can do what (`supabase/schema.sql`)
+
+| Who | Can |
+|---|---|
+| The website (public `anon` key) | Only call `submit_demo_request(...)`: validated, 5 per 10 minutes per network, same-day repeats merged, a hidden honeypot field drops bots. It can't read or change anything. |
+| A signed-in **team member** | Read and change leads, outreach contacts and messages, upload posters; add to the timeline and send log (signed with their own name; neither can be edited or deleted). |
+| A **team admin** | Also add, edit and remove team members, and delete leads and contacts. The last active admin can't be removed. |
+| Anyone else who signs in | Nothing. |
+
+Stage, owner, demo and onboarding changes, and the first contact (New → Contacted), are written to
+the timeline by database triggers, so every client logs them the same way.
+
 ## One-time setup
 
-1. **No sign-in.** The desk opens straight away; each person picks their name once per device
-   (top right) so the timeline shows who did what. It talks to the API's `/api/sales-desk` routes,
-   which act as an admin of the GymBro team's own tenant only: other gyms' data is never reachable
-   through them. **Anyone who can reach the desk can read and change every lead and client and
-   create gyms**, so keep its address private.
-2. **API settings on Render** (`render.yaml`):
-   - `DemoRequests__TenantId` = the GymBro team's tenant id (the super admin account's tenant).
-   - `SalesDesk__Open` = `true` to open the desk; set it to `false` to shut it at once.
-   - `Cors__AllowedOrigins__1` = the marketing site's origin (e.g. `https://gymbro.example`).
-   - `Cors__AllowedOrigins__2` = this desk's origin.
-   Redeploy the API; the `LeadFollowUpFields` and `LeadClientOnboarding` migrations add the new
-   lead columns on startup.
-3. **Deploy this folder** as its own Vercel project (root directory `sales-desk`; `vercel.json`
-   is included). Set `VITE_API_URL` only if the API isn't `https://gymbro-application.onrender.com/api`
-   (and update `connect-src` in `vercel.json` to match).
+1. **Create a Supabase project** (free tier is fine) at supabase.com.
+2. **SQL Editor** → paste `supabase/schema.sql` → Run. Then add yourself as the first admin
+   (the last line of that file):
+   ```sql
+   insert into public.team_members (name, email, role) values ('Your Name', 'you@example.com', 'admin');
+   ```
+3. **Authentication → URL Configuration**: set *Site URL* to the desk's address
+   (`https://gymbro-sales-desk.vercel.app`) and add it under *Redirect URLs*. Email sign-in is on by
+   default. Supabase's built-in email sender only sends a few emails per hour; for a bigger team add
+   your own SMTP under *Authentication → Emails*.
+4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. In Vercel, set them
+   as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` on **both** projects (this desk and the
+   marketing site, GymBro-Static), then redeploy both.
+
+The anon key is meant to be public (it's in the website's code); the database rules above protect
+the data. Never put the *service_role* key in either app.
 
 ## Develop
 
 ```
 npm install
-npm run dev     # http://localhost:8095
-npm test        # helper unit tests
+npm run dev       # http://localhost:8095
+npm test          # helper unit tests
+npm run test:db   # runs schema.sql on Postgres (PGlite) and checks the security rules
 npm run build
 ```
 
-`VITE_API_URL` in `.env.development.local` points the dev build at another API.
+Put `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` in `.env.development.local` for local runs.

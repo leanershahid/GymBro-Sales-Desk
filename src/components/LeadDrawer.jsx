@@ -117,7 +117,7 @@ export default function LeadDrawer({ id, me, assignees, onClose, onChanged }) {
         </div>
 
         {lead.status === 'Converted' && (
-          <OnboardingPanel lead={lead} busy={busy} setBusy={setBusy} setError={setError}
+          <OnboardingPanel lead={lead} me={me} busy={busy} setBusy={setBusy} setError={setError}
             assigneeName={(uid) => assignees.find((a) => a.id === uid)?.name ?? ''}
             onSaved={async () => { await load(); onChanged(); }} />
         )}
@@ -151,8 +151,8 @@ export default function LeadDrawer({ id, me, assignees, onClose, onChanged }) {
             </select>
           </Field>
           <Field label="Owner">
-            <select className="field" value={lead.assignedTo ?? 0} disabled={busy} onChange={(e) => update({ assignedTo: Number(e.target.value) })}>
-              <option value={0}>Unassigned</option>
+            <select className="field" value={lead.assignedTo ?? ''} disabled={busy} onChange={(e) => update({ assignedTo: e.target.value || null })}>
+              <option value="">Unassigned</option>
               {assignees.map((a) => <option key={a.id} value={a.id}>{a.name}{a.id === me?.id ? ' (me)' : ''}</option>)}
             </select>
           </Field>
