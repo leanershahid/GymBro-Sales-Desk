@@ -23,7 +23,7 @@ export default function MessagesPanel({ templates, me, onChanged }) {
               {t.posterUrl && <img src={t.posterUrl} alt="" loading="lazy" className="h-40 w-full bg-bg object-cover" />}
               <div className="grid gap-1.5 p-4">
                 <span className="font-semibold">{t.title}</span>
-                <span className="line-clamp-4 whitespace-pre-line text-[13px] text-sub">{fillMessage(t.body, { contact: SAMPLE, me: me.name.split(' ')[0] })}</span>
+                <span className="line-clamp-4 whitespace-pre-line text-[13px] text-sub">{fillMessage(t.body, { contact: SAMPLE, me: me?.name?.split(' ')[0] })}</span>
               </div>
             </button>
           ))}
@@ -80,7 +80,7 @@ function TemplateEditor({ template, me, onClose, onSaved }) {
 
         <div className="rounded-2xl border border-brand/20 bg-brand/[0.04] p-3">
           <div className="mb-1 text-[12px] font-semibold text-faint">Preview for "{SAMPLE.name}, {SAMPLE.gym}"</div>
-          <p className="whitespace-pre-line text-sm">{fillMessage(f.body, { contact: SAMPLE, me: me.name.split(' ')[0] }) || '…'}</p>
+          <p className="whitespace-pre-line text-sm">{fillMessage(f.body, { contact: SAMPLE, me: me?.name?.split(' ')[0] }) || '…'}</p>
         </div>
 
         {error && <p role="alert" className="text-sm text-err">{error}</p>}

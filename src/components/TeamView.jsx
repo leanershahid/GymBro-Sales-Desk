@@ -11,7 +11,7 @@ export default function TeamView({ me, onChanged }) {
   const [form, setForm] = useState({ name: '', email: '', role: 'member' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const isAdmin = me.role === 'admin';
+  const isAdmin = me?.role === 'admin';
 
   const load = useCallback(() => teamApi.list().then(setTeam).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
@@ -51,7 +51,7 @@ export default function TeamView({ me, onChanged }) {
           <div key={m.id} className={`flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3 ${m.active ? '' : 'opacity-60'}`}>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 font-semibold">
-                {m.name}{m.id === me.id && <Badge>you</Badge>}
+                {m.name}{m.id === me?.id && <Badge>you</Badge>}
                 <Badge tone={m.role === 'admin' ? 'violet' : 'muted'}>{m.role === 'admin' ? 'Admin' : 'Member'}</Badge>
                 {!m.active && <Badge tone="err">No access</Badge>}
               </div>

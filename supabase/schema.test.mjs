@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+const deskKeySql = readFileSync(new URL('./002_desk_key.sql', import.meta.url), 'utf8');
+let DESK_KEY;
 let db;
 
 // Supabase's pieces the schema relies on.
@@ -48,6 +50,8 @@ before(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_SHIM);
   await db.exec(schema);
+  await db.exec(deskKeySql);
+  DESK_KEY = (await db.query('select public.new_desk_key() as k')).rows[0].k;
   await db.exec(`insert into public.team_members (name, email, role) values ('Boss', '${ADMIN}', 'admin')`);
 });
 
@@ -62,7 +66,7 @@ test('the website can submit a demo request and nothing else', async () => {
   await rejects(as('anon', `insert into public.team_members (name, email) values ('x', 'x@y.test')`), /row-level security/);
   assert.equal((await as('anon', `update public.leads set status = 'Lost' returning id`)).length, 0);
   assert.equal((await as('anon', `delete from public.leads returning id`)).length, 0);
-  await rejects(as('anon', 'select public.desk_summary(0)'), /permission denied/);
+  await rejects(as('anon', 'select public.desk_summary(0)'), /permission denied|Not on the team/);
 
   const [lead] = await as(ADMIN, `select * from public.leads where company = 'Iron Den'`);
   assert.equal(lead.first_name, 'Arjun'); assert.equal(lead.last_name, 'Menon');
@@ -216,5 +220,51 @@ test('posters bucket: public to view, only the team can upload', async () => {
   await rejects(as(STRANGER, `insert into storage.objects (bucket_id, name) values ('posters', 'x.png')`), /row-level security/);
   await as(REP, `insert into storage.objects (bucket_id, name) values ('posters', 'diwali.png')`);
   await rejects(as(REP, `insert into storage.objects (bucket_id, name) values ('other', 'x.png')`), /row-level security/);
+});
+
+// ── Desk without sign-in (002_desk_key.sql) ──
+const desk = (sql, params = [], user = null, key = DESK_KEY) =>
+  as('anon', sql, params, { 'x-desk-key': key, ...(user ? { 'x-desk-user': user } : {}) });
+
+test('desk key: the desk gets team access; the website (no key) and wrong keys still get nothing', async () => {
+  assert.equal(DESK_KEY.length, 64);
+  assert.ok((await desk('select id from public.leads')).length > 0);
+  assert.ok((await desk('select id from public.message_templates')).length > 0);
+  assert.deepEqual(await as('anon', 'select id from public.leads'), []);
+  assert.deepEqual(await desk('select id from public.leads', [], null, 'x'.repeat(64)), []);
+  assert.deepEqual(await desk('select id from public.leads', [], null, DESK_KEY.slice(0, 20)), []);
+  await rejects(as('anon', 'select public.new_desk_key()'), /permission denied/);
+  await rejects(desk('select * from public.desk_secrets'), /permission denied/);
+  const [{ s }] = await desk('select public.desk_summary(330) as s');
+  assert.ok(s.byStatus);
+});
+
+test('desk key: the picked member signs entries and their role decides admin actions', async () => {
+  const [{ id: boss }] = await as(ADMIN, `select id from public.team_members where email = '${ADMIN}'`);
+  const [{ id: raj }] = await as(ADMIN, `select id from public.team_members where email = '${REP}'`);
+  const [{ id: lead }] = await desk(`insert into public.leads (company, phone) values ('Desk Gym', '9000000888') returning id`, [], raj);
+
+  await desk(`insert into public.lead_activities (lead_id, type, description) values ($1, 'Note', 'via desk')`, [lead], raj);
+  const [entry] = await desk(`select m.name from public.lead_activities a join public.team_members m on m.id = a.member_id where a.description = 'via desk'`);
+  assert.equal(entry.name, 'Raj');
+  await rejects(desk(`insert into public.lead_activities (lead_id, member_id, type, description) values ($1, $2, 'Note', 'fake')`, [lead, boss], raj), /row-level security/);
+  // Nobody picked: allowed, unsigned.
+  await desk(`insert into public.lead_activities (lead_id, type, description) values ($1, 'Note', 'anonymous desk')`, [lead]);
+
+  assert.deepEqual((await desk('select name, role from public.whoami()', [], raj))[0], { name: 'Raj', role: 'member' });
+  await rejects(desk(`insert into public.team_members (name, email) values ('New', 'new@gymbro.test')`, [], raj), /row-level security/);
+  await desk(`insert into public.team_members (name, email) values ('New', 'new@gymbro.test')`, [], boss);
+  assert.equal((await desk('delete from public.leads where id = $1 returning id', [lead], raj)).length, 0);
+  assert.equal((await desk('delete from public.leads where id = $1 returning id', [lead], boss)).length, 1);
+  // A picked id needs the key: the header alone does nothing.
+  assert.deepEqual(await as('anon', 'select id from public.leads', [], { 'x-desk-user': boss }), []);
+});
+
+test('desk key: replacing it locks out the old one', async () => {
+  const old = DESK_KEY;
+  DESK_KEY = (await db.query('select public.new_desk_key() as k')).rows[0].k;
+  assert.notEqual(DESK_KEY, old);
+  assert.deepEqual(await desk('select id from public.leads', [], null, old), []);
+  assert.ok((await desk('select id from public.leads')).length > 0);
 });
 

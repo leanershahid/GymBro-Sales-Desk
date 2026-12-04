@@ -34,8 +34,9 @@ Gym owners never see it.
     numbers can never be messaged. On a phone you can share the poster image itself.
   WhatsApp restricts numbers that send many unexpected messages, so send at a steady pace and honour
   STOP replies.
-- **Team**: the desk's own team (not GymBro app users). Admins add people by name and email; they
-  sign in with a one-tap emailed link (no password). Removing access works at once.
+- **Team**: the desk's own team (not GymBro app users). There's no sign-in: each person picks their
+  name once per device (top right), so the timeline and send log show who did what. Admin actions
+  (managing the team, deleting) follow the picked person's role.
 - New requests raise an in-app alert (and a desktop notification if allowed); the tab title shows
   how many are waiting. The desk refreshes every minute and when the tab regains focus.
 
@@ -46,31 +47,43 @@ Templates live in `src/lib/templates.js`; stages, lost reasons and outcomes in `
 | Who | Can |
 |---|---|
 | The website (public `anon` key) | Only call `submit_demo_request(...)`: validated, 5 per 10 minutes per network, same-day repeats merged, a hidden honeypot field drops bots. It can't read or change anything. |
-| A signed-in **team member** | Read and change leads, outreach contacts and messages, upload posters; add to the timeline and send log (signed with their own name; neither can be edited or deleted). |
-| A **team admin** | Also add, edit and remove team members, and delete leads and contacts. The last active admin can't be removed. |
-| Anyone else who signs in | Nothing. |
+| The **desk** (requests carrying the desk key), as the picked team member | Read and change leads, outreach contacts and messages, upload posters; add to the timeline and send log (signed with their own name; neither can be edited or deleted). |
+| …when the picked member is an **admin** | Also add, edit and remove team members, and delete leads and contacts. The last active admin can't be removed. |
+| Anyone without the desk key | Nothing. |
 
 Stage, owner, demo and onboarding changes, and the first contact (New → Contacted), are written to
 the timeline by database triggers, so every client logs them the same way.
 
+## No sign-in: the desk key
+
+The desk has no sign-in screen. Instead, every request carries a long random **desk key**
+(`VITE_DESK_KEY`) that the database checks (`supabase/002_desk_key.sql`). The website never has it,
+so the public key in the website's code can still only submit demo requests.
+
+The key is built into the desk's code, so **anyone who knows the desk's address can use it**: keep
+the address private. If it leaks, run `select public.new_desk_key();` again, put the new key in
+Vercel and redeploy; the old key stops working immediately.
+
 ## One-time setup
 
 1. **Create a Supabase project** (free tier is fine) at supabase.com.
-2. **SQL Editor** → paste `supabase/schema.sql` → Run. Then add yourself as the first admin
-   (the last line of that file):
+2. **SQL Editor** → run `supabase/schema.sql`, then `supabase/002_desk_key.sql`. Then add yourself
+   as the first admin:
    ```sql
    insert into public.team_members (name, email, role) values ('Your Name', 'you@example.com', 'admin');
    ```
-3. **Authentication → URL Configuration**: set *Site URL* to the desk's address
-   (`https://gymbro-sales-desk.vercel.app`) and add it under *Redirect URLs*. Email sign-in is on by
-   default. Supabase's built-in email sender only sends a few emails per hour; for a bigger team add
-   your own SMTP under *Authentication → Emails*.
-4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. In Vercel, set them
-   as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` on **both** projects (this desk and the
-   marketing site, GymBro-Static), then redeploy both.
-
-The anon key is meant to be public (it's in the website's code); the database rules above protect
-the data. Never put the *service_role* key in either app.
+3. Still in the SQL Editor, create the desk key and copy the value it shows (it's shown once):
+   ```sql
+   select public.new_desk_key();
+   ```
+4. **Project Settings → API Keys** (and *Data API* for the URL): copy the Project URL and the
+   **publishable** key (`sb_publishable_…`, or the legacy *anon* key). Never use a *secret* /
+   *service_role* key in either app.
+5. **Vercel**:
+   - Sales Desk project: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DESK_KEY`.
+   - Marketing site (GymBro-Static): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` only — **never the
+     desk key**.
+   Redeploy both.
 
 ## Develop
 
@@ -82,4 +95,4 @@ npm run test:db   # runs schema.sql on Postgres (PGlite) and checks the security
 npm run build
 ```
 
-Put `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` in `.env.development.local` for local runs.
+Put `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_DESK_KEY` in `.env.development.local` for local runs.

@@ -1,16 +1,38 @@
-// Sales Desk data: the desk's own Supabase project, used directly from the browser. Who may read or
-// change what is enforced by that database's row-level security (supabase/schema.sql), so a person
-// only gets in once their email is on the Team list.
+// Sales Desk data: the desk's own Supabase project, used directly from the browser. No sign-in: every
+// request carries the desk key (VITE_DESK_KEY, see supabase/002_desk_key.sql), which the database's
+// row-level security checks. The website never has that key. Who is acting is picked once per device
+// and sent as x-desk-user, so the timeline names people.
 import { createClient } from '@supabase/supabase-js';
 
 // The project URL and anon key are public by design (the database rules protect the data).
 // Set them as VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY in Vercel, or fill them in here.
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
 export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-export const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+export const DESK_KEY = import.meta.env.VITE_DESK_KEY || '';
+export const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && DESK_KEY);
+
+// Who is using the desk on this device (a team member id).
+const ME_KEY = 'gymbro-sales-desk.me';
+let meId = (() => { try { return window.localStorage.getItem(ME_KEY) || null; } catch { return null; } })();
+const meListeners = new Set();
+export const getMeId = () => meId;
+export function setMeId(id) {
+  meId = id || null;
+  try { if (meId) window.localStorage.setItem(ME_KEY, meId); else window.localStorage.removeItem(ME_KEY); } catch { /* storage blocked */ }
+  meListeners.forEach((fn) => fn(meId));
+}
+export function onMeChange(fn) { meListeners.add(fn); return () => meListeners.delete(fn); }
+
+// Adds the desk key and the picked member to every request (database and storage).
+function deskFetch(input, init = {}) {
+  const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+  headers.set('x-desk-key', DESK_KEY);
+  if (meId) headers.set('x-desk-user', meId); else headers.delete('x-desk-user');
+  return fetch(input, { ...init, headers });
+}
 
 export const supabase = configured
-  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: deskFetch } })
   : null;
 
 export class ApiError extends Error {
@@ -26,19 +48,9 @@ function check({ data, error }) {
   throw new ApiError(msg, error.code === '42501' ? 403 : 400);
 }
 
-// ─── Sign-in ─────────────────────────────────────────────────────────────────────────────────────
-/** Emails a one-tap sign-in link. Anyone can request one; only Team members get access. */
-export async function sendSignInLink(email) {
-  check(await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin, shouldCreateUser: true } }));
-}
-export const signOut = () => supabase.auth.signOut();
-export function onAuthChange(fn) {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => fn(session));
-  return () => data.subscription.unsubscribe();
-}
-export async function getSession() { return check(await supabase.auth.getSession()).session; }
-/** The signed-in person's team row, or null when their email isn't on the team. */
+/** The picked member's team row, or null (nobody picked, or no longer on the team). */
 export async function whoami() {
+  if (!meId) return null;
   const row = check(await supabase.rpc('whoami'));
   return row?.id ? toMember(row) : null;
 }

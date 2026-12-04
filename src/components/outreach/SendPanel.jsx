@@ -69,7 +69,7 @@ export default function SendPanel({ templates, contacts, me, onChanged }) {
         {template && (
           <div className="overflow-hidden rounded-2xl border border-brand/20 bg-brand/[0.04]">
             {template.posterUrl && <img src={template.posterUrl} alt="" className="max-h-56 w-full object-cover" />}
-            <p className="whitespace-pre-line p-3 text-[13px] text-sub">{fillMessage(template.body, { contact: chosen[0] ?? {}, me: me.name.split(' ')[0] })}</p>
+            <p className="whitespace-pre-line p-3 text-[13px] text-sub">{fillMessage(template.body, { contact: chosen[0] ?? {}, me: me?.name?.split(' ')[0] })}</p>
           </div>
         )}
         <fieldset className="grid gap-2 text-[13px]">
@@ -154,7 +154,7 @@ function Queue({ queue, template, me, notice, onExit }) {
 
   const done = i >= queue.length;
   const c = queue[i];
-  const text = c ? fillMessage(template.body, { contact: c, me: me.name.split(' ')[0] }) : '';
+  const text = c ? fillMessage(template.body, { contact: c, me: me?.name?.split(' ')[0] }) : '';
   const full = messageWithPoster(text, template.posterUrl);
   const canShareFiles = typeof navigator !== 'undefined' && !!navigator.canShare && /Android|iPhone|iPad/i.test(navigator.userAgent);
 

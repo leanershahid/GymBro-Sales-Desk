@@ -42,7 +42,7 @@ export default function OutreachView({ me, onOpenLead }) {
         ))}
       </div>
       {panel === 'send' && <SendPanel templates={templates} contacts={contacts} me={me} onChanged={load} />}
-      {panel === 'contacts' && <ContactsPanel contacts={contacts} isAdmin={me.role === 'admin'} onChanged={load} onOpenLead={onOpenLead} />}
+      {panel === 'contacts' && <ContactsPanel contacts={contacts} isAdmin={me?.role === 'admin'} onChanged={load} onOpenLead={onOpenLead} />}
       {panel === 'messages' && <MessagesPanel templates={templates} me={me} onChanged={load} />}
     </>
   );
